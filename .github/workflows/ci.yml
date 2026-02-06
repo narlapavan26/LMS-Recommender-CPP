@@ -1,0 +1,70 @@
+name: CI Build
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake g++ libarmadillo-dev libmlpack-dev
+    
+    - name: Configure CMake
+      run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+    
+    - name: Build
+      run: cmake --build build --config Release
+    
+    - name: Check build artifacts
+      run: |
+        if [ ! -f build/bin/lms_recommender ]; then
+          echo "Build failed: executable not found"
+          exit 1
+        fi
+        echo "Build successful!"
+
+  build-windows:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup MSYS2
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: false
+        install: >-
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-cmake
+          mingw-w64-ucrt-x86_64-make
+          mingw-w64-ucrt-x86_64-armadillo
+          mingw-w64-ucrt-x86_64-mlpack
+    
+    - name: Configure CMake
+      shell: msys2 {0}
+      run: cmake -G "MinGW Makefiles" -B build -DCMAKE_BUILD_TYPE=Release
+
+    - name: Build
+      shell: msys2 {0}
+      run: cmake --build build --config Release
+    
+    - name: Check build artifacts
+      shell: msys2 {0}
+      run: |
+        if [ ! -f build/bin/lms_recommender.exe ]; then
+          echo "Build failed: executable not found"
+          exit 1
+        fi
+        echo "Build successful!"
